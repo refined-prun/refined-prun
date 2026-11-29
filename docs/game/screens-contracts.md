@@ -8,6 +8,8 @@ All contracts. Status filter chips (toggle): draft, open, rejected, deadline exc
 
 Sections: **Preamble** (partner, negotiated terms) and **Contract conditions** table: Index, Condition, Deadline ⓘ, Party, Status, Depends on, Cmds. Condition text embeds material links (`MAT`) and location links. Per-condition `fulfill` buttons and `request termination` are server actions. Context bar: `CONTS`, `CONTD`.
 
+Loan repayment conditions are type `LOAN_INSTALLMENT`. The payload has no `(auto)` field. The game's condition text (`ConditionText.loanInstallment`, read from the loaded client) is "Pay installment: {interest} interest, {repayment} repayment" and does not include `(auto)`. XIT CONTC appends the literal `(auto)` to every `LOAN_INSTALLMENT`. A different marker, `(auto-provisioned)`, is the game's text for a provision condition with an auto-provision store; it is not `(auto)`. Match loan repayments by type, not by searching rendered text for `(auto)`.
+
 ## CONTD — Contract Drafts
 
 List of contract drafts; `View` on a row opens the draft editor (re-focuses an existing window if that draft is already open). **`Create New` is a server action** — it creates a real draft on the account, despite looking like navigation; never click it in tests (`docs/game/sidebar-screens.md` → "Server-Action Buttons (never click in tests)").
