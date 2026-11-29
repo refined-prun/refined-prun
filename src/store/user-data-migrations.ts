@@ -17,6 +17,14 @@ function isCheckpoint(entry: MigrationEntry): entry is Checkpoint {
 // The date is for reference only, and it does not affect migration order.
 const migrations: MigrationEntry[] = [
   [
+    '28.11.2026 Disable oog-no-loan-fulfill by default',
+    userData => {
+      if (!userData.settings.disabled.includes('oog-no-loan-fulfill')) {
+        userData.settings.disabled.push('oog-no-loan-fulfill');
+      }
+    },
+  ],
+  [
     '12.11.2026 Remove contd-upward-search-results',
     userData => {
       removeFeature(userData, 'contd-upward-search-results');

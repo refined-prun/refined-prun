@@ -4,7 +4,7 @@ import { timestampEachSecond } from '@src/utils/dayjs';
 import dayjs from 'dayjs';
 import ConditionText from '@src/features/XIT/CONTC/ConditionText.vue';
 import PrunButton from '@src/components/PrunButton.vue';
-import { isFulfillable } from '@src/core/contract-conditions';
+import { showAddedFulfillButton } from '@src/core/contract-conditions';
 import { fulfillCondition } from '@src/infrastructure/prun-ui/utils/fulfill-condition';
 
 const { deadline, contract, condition } = defineProps<{
@@ -58,7 +58,11 @@ const eta = computed(() => {
       <ConditionText :condition="condition" />
     </td>
     <td v-if="showFulfill" :class="$style.fulfillCell">
-      <PrunButton v-if="isFulfillable(contract, condition)" success inline @click="onFulfillClick">
+      <PrunButton
+        v-if="showAddedFulfillButton(contract, condition)"
+        success
+        inline
+        @click="onFulfillClick">
         {{ L.ContractCondition.fulfill() }}
       </PrunButton>
     </td>

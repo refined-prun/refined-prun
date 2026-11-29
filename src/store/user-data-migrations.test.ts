@@ -3,6 +3,32 @@ import { describe, expect, it } from 'vitest';
 import { migrateUserData } from '@src/store/user-data-migrations';
 import { initialUserData } from '@src/store/user-data';
 
+const DISABLE_OOG_NO_LOAN_FULFILL_ID = '28.11.2026 Disable oog-no-loan-fulfill by default';
+
+describe('oog-no-loan-fulfill default', () => {
+  it('turns the feature off for an existing player without dropping other disabled rows', () => {
+    const userData = appliedExcept([DISABLE_OOG_NO_LOAN_FULFILL_ID]);
+    userData.settings.disabled = ['oog-cxpo-quick-price', 'act-auto-close'];
+    migrateUserData(userData);
+    expect(userData.settings.disabled).toEqual([
+      'oog-cxpo-quick-price',
+      'act-auto-close',
+      'oog-no-loan-fulfill',
+    ]);
+  });
+
+  it('does not add a second copy when the row is already disabled', () => {
+    const userData = appliedExcept([DISABLE_OOG_NO_LOAN_FULFILL_ID]);
+    userData.settings.disabled = ['oog-no-loan-fulfill', 'act-auto-close'];
+    migrateUserData(userData);
+    expect(userData.settings.disabled).toEqual(['oog-no-loan-fulfill', 'act-auto-close']);
+  });
+
+  it('ships disabled for a fresh install', () => {
+    expect(initialUserData.settings.disabled).toContain('oog-no-loan-fulfill');
+  });
+});
+
 const FORCE_CX_BUY_ID = '28.09.2026 Make govburn force CX buy per planet';
 
 describe('govburn per-planet force CX buy migration', () => {
