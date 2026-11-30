@@ -9,7 +9,7 @@ import LoadingSpinner from '@src/components/LoadingSpinner.vue';
 import ConditionRow from '@src/features/XIT/CONTC/ConditionRow.vue';
 import { isEmpty } from 'ts-extras';
 import { compareConditions } from './compare-conditions';
-import { isFulfillable } from '@src/core/contract-conditions';
+import { showAddedFulfillButton } from '@src/core/contract-conditions';
 
 const partnerViolated = computed(() =>
   partnerCurrentConditions.value!.filter(
@@ -36,7 +36,9 @@ const nonCurrent = computed(() =>
 );
 
 const showFulfill = computed(() =>
-  [...current.value, ...nonCurrent.value].some(x => isFulfillable(x.contract, x.condition)),
+  [...current.value, ...nonCurrent.value].some(x =>
+    showAddedFulfillButton(x.contract, x.condition),
+  ),
 );
 const columnCount = computed(() => (showFulfill.value ? 4 : 3));
 </script>

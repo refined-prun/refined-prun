@@ -2,7 +2,7 @@
 import fa from '@src/utils/font-awesome.module.css';
 import { friendlyConditionText } from '@src/features/XIT/CONTS/utils';
 import { fulfillCondition } from '@src/infrastructure/prun-ui/utils/fulfill-condition';
-import { isFulfillable } from '@src/core/contract-conditions';
+import { showAddedFulfillButton } from '@src/core/contract-conditions';
 
 const { condition, contract } = defineProps<{
   condition: PrunApi.ContractCondition;
@@ -44,7 +44,7 @@ const icon = computed(() => (condition.status === 'FULFILLED' ? '\uf00c' : '\uf0
 <template>
   <div>
     <button
-      v-if="isFulfillable(contract, condition)"
+      v-if="showAddedFulfillButton(contract, condition)"
       :class="[$style.condition, $style.action, iconClass]"
       :data-tooltip="tooltip"
       data-tooltip-position="left"

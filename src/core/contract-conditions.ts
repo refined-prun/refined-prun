@@ -3,6 +3,30 @@ import { balancesStore } from '@src/infrastructure/prun-api/data/balances';
 import { shipsStore } from '@src/infrastructure/prun-api/data/ships';
 import { storagesStore } from '@src/infrastructure/prun-api/data/storage';
 
+// On after oog-no-loan-fulfill initializes. Stays off when that row is disabled.
+const hideAutoLoanFulfill = ref(false);
+
+export function setHideAutoLoanFulfill(enabled: boolean) {
+  hideAutoLoanFulfill.value = enabled;
+}
+
+// Loan repayments the extension labels "(auto)". The API has no such field;
+// XIT CONTC appends it to every LOAN_INSTALLMENT. Not LOAN_PAYOUT, and not
+// the game's "(auto-provisioned)" provision text.
+export function isAutoLoanRepayment(condition?: PrunApi.ContractCondition | null) {
+  return condition?.type === 'LOAN_INSTALLMENT';
+}
+
+export function showAddedFulfillButton(
+  contract?: PrunApi.Contract | null,
+  condition?: PrunApi.ContractCondition | null,
+) {
+  if (hideAutoLoanFulfill.value && isAutoLoanRepayment(condition)) {
+    return false;
+  }
+  return isFulfillable(contract, condition);
+}
+
 export function isFulfillable(
   contract?: PrunApi.Contract | null,
   condition?: PrunApi.ContractCondition | null,

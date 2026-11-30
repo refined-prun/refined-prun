@@ -6,7 +6,7 @@ export const initialUserData = deepFreeze({
   tileState: {} as Record<string, UserData.TileState | undefined>,
   settings: {
     mode: undefined as 'BASIC' | 'FULL' | undefined,
-    disabled: ['oog-cxpo-quick-price', 'act-auto-close'] as string[],
+    disabled: ['oog-cxpo-quick-price', 'act-auto-close', 'oog-no-loan-fulfill'] as string[],
     time: 'DEFAULT' as UserData.TimeFormat,
     defaultChartType: 'SMOOTH' as UserData.ExchangeChartType,
     currency: {
