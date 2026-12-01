@@ -1,4 +1,4 @@
-import HQUC from '@src/features/XIT/HQUC.vue';
+import HQUC from '@src/features/XIT/HQUC/HQUC.vue';
 
 xit.add({
   command: ['HQUC'],
