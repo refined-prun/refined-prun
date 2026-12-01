@@ -64,6 +64,11 @@ export const initialUserData = deepFreeze({
       red: 20,
     },
     cxPricesPreview: false,
+    // XIT DISPATCH row order. Missing means DYNAMIC. An explicit proximity is a
+    // remembered switch back; do not delete the key when it matches the default.
+    dispatch: {
+      sort: 'proximity' as 'proximity' | 'burn',
+    },
     // Planet natural id -> explicit auto-SFC off for BURNACT/REPAIRACT/GOVBURNEXEC/LOWSTRIFEACT.
     planetAutoSfc: {} as Record<string, boolean>,
     // Destination shortcut buttons on SFC, set in XIT SET. Blank slots show no button.

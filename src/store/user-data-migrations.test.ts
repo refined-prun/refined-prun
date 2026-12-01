@@ -5,6 +5,37 @@ import { initialUserData } from '@src/store/user-data';
 
 const DISABLE_OOG_NO_LOAN_FULFILL_ID = '28.11.2026 Disable oog-no-loan-fulfill by default';
 
+const DISPATCH_SORT_ID = '30.11.2026 Add XIT DISPATCH sort';
+
+describe('XIT DISPATCH sort migration', () => {
+  it('opens an existing player on DYNAMIC without changing other settings', () => {
+    const userData = appliedExcept([DISPATCH_SORT_ID]);
+    delete userData.settings.dispatch;
+    userData.settings.cxPricesPreview = true;
+    migrateUserData(userData);
+    expect(userData.settings.dispatch.sort).toBe('proximity');
+    expect(userData.settings.cxPricesPreview).toBe(true);
+  });
+
+  it('keeps a burn choice', () => {
+    const userData = appliedExcept([DISPATCH_SORT_ID]);
+    userData.settings.dispatch = { sort: 'burn' };
+    migrateUserData(userData);
+    expect(userData.settings.dispatch.sort).toBe('burn');
+  });
+
+  it('keeps an explicit switch back to DYNAMIC', () => {
+    const userData = appliedExcept([DISPATCH_SORT_ID]);
+    userData.settings.dispatch = { sort: 'proximity' };
+    migrateUserData(userData);
+    expect(userData.settings.dispatch.sort).toBe('proximity');
+  });
+
+  it('ships DYNAMIC for a fresh install', () => {
+    expect(initialUserData.settings.dispatch.sort).toBe('proximity');
+  });
+});
+
 describe('oog-no-loan-fulfill default', () => {
   it('turns the feature off for an existing player without dropping other disabled rows', () => {
     const userData = appliedExcept([DISABLE_OOG_NO_LOAN_FULFILL_ID]);

@@ -544,6 +544,13 @@ get numeric ids and their state is deleted on close (`tileRemoved` in
 `user-data-tiles.ts`). Don't promise cross-open persistence for a floating-buffer
 feature; put durable state in `userData` instead.
 
+`useTileState` also drops a write equal to its default, so an explicit return to
+the default is stored as absence. A preference that must remember that return
+(XIT DISPATCH's sort, whose default is DYNAMIC / `proximity`) belongs on
+`userData`, and the write stores the value even when it matches the default.
+Absence of the key stays "never chosen". DISPATCH clears `baseOrder` on open so
+a saved drag does not hide that sort; the drag still holds until the buffer closes.
+
 ---
 
 ## Auto-Imports (no explicit import needed)

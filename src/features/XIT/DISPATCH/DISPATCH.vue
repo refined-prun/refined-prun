@@ -14,10 +14,14 @@ import { useTileState } from '@src/store/user-data-tiles';
 import { getPlanetBurn, getResupplyDays } from '@src/core/burn';
 import { getRepairLeadDays, getRepairThreshold } from '@src/core/buildings';
 import { countDays } from '@src/features/XIT/BURN/utils';
+import { getPlanetRepairAge } from '@src/features/XIT/REP/entries';
+import { isOnAutomatedRoute } from '@src/features/XIT/ROUTE/automated-route-bases';
 import {
-  compareEnRouteLast,
-  isOnAutomatedRoute,
-} from '@src/features/XIT/ROUTE/automated-route-bases';
+  resolveDispatchSort,
+  sortDispatchBases,
+  type DispatchSortKey,
+} from '@src/features/XIT/DISPATCH/dispatch-sort';
+import { timestampEachMinute } from '@src/utils/dayjs';
 import { serializeStorage } from '@src/features/XIT/ACT/actions/utils';
 import { allExchangesValue } from '@src/features/XIT/ACT/actions/refuel/utils';
 import { setBufferSize, showBuffer } from '@src/infrastructure/prun-ui/buffers';
@@ -77,6 +81,8 @@ const tile = useTile();
 const panesEl = ref<HTMLElement | null>(null);
 const baseConfigs = useTileState<Record<string, DispatchBaseConfig>>('baseConfigs', {});
 const baseOrder = useTileState<string[]>('baseOrder', []);
+// Drag order is for this open only. The remembered sort is what the next open uses.
+baseOrder.value = [];
 const orderedIds = ref<string[]>([]);
 const exchangeFilter = useTileState<string | undefined>('exchangeFilter', undefined);
 const refuel = useTileState<boolean>('refuel', true);
@@ -96,9 +102,14 @@ function createBaseConfig(naturalId: string): DispatchBaseConfig {
   };
 }
 
-function burnDaysRemaining(siteId: string) {
-  const burn = getPlanetBurn(siteId);
-  return burn ? countDays(burn.burn) : Infinity;
+function setSort(key: DispatchSortKey) {
+  if (resolveDispatchSort(userData.settings.dispatch.sort) === key) {
+    return;
+  }
+  // Store the value even when it is the default, so a switch back to DYNAMIC
+  // survives a reload. Clearing the drag order lets the new sort apply now.
+  userData.settings.dispatch.sort = key;
+  baseOrder.value = [];
 }
 
 const bases = computed<BaseEntry[] | undefined>(() => {
@@ -256,26 +267,37 @@ watchEffect(() => {
     }
   }
   const orderedSet = new Set(ordered);
-  const remaining = list
-    .filter(x => !orderedSet.has(x.base.naturalId))
-    .map(x => x.base)
-    .sort((a, b) => {
-      const enRouteOrder = compareEnRouteLast(
-        isOnAutomatedRoute(a.naturalId),
-        isOnAutomatedRoute(b.naturalId),
-      );
-      if (enRouteOrder !== 0) {
-        return enRouteOrder;
+  const now = timestampEachMinute.value;
+  const sortKey = resolveDispatchSort(userData.settings.dispatch.sort);
+  const remaining = sortDispatchBases(
+    list
+      .filter(x => !orderedSet.has(x.base.naturalId))
+      .map(x => {
+        const burn = getPlanetBurn(x.base.siteId);
+        return {
+          naturalId: x.base.naturalId,
+          days: burn ? countDays(burn.burn) : undefined,
+          repairDays: getPlanetRepairAge(x.base.siteId, now),
+          repairTarget: getRepairThreshold(x.base.naturalId),
+          enRoute: isOnAutomatedRoute(x.base.naturalId),
+        };
+      }),
+    sortKey,
+    comparePlanets,
+  ).map(x => x.naturalId);
+  let next = [...ordered, ...remaining];
+  // A manual drag owns the order. Otherwise keep two-ship rows together
+  // without freezing that grouping into baseOrder.
+  if (ordered.length === 0) {
+    const shipOf = new Map<string, string>();
+    for (const row of list) {
+      const first = assignedShipIds(row.config)[0];
+      if (first !== undefined) {
+        shipOf.set(row.base.naturalId, first);
       }
-      const daysA = burnDaysRemaining(a.siteId);
-      const daysB = burnDaysRemaining(b.siteId);
-      if (daysA !== daysB) {
-        return daysA - daysB;
-      }
-      return comparePlanets(a.naturalId, b.naturalId);
-    })
-    .map(x => x.naturalId);
-  const next = [...ordered, ...remaining];
+    }
+    next = regroupByShip(next, shipOf);
+  }
   if (next.length !== orderedIds.value.length || next.some((id, i) => id !== orderedIds.value[i])) {
     orderedIds.value = next;
   }
@@ -881,6 +903,23 @@ function reset() {
       <div :class="$style.separator" />
       <RadioItem v-model="refuel" horizontal>REFUEL</RadioItem>
       <RadioItem v-model="userData.settings.cxPricesPreview" horizontal>PRICES</RadioItem>
+      <div :class="$style.separator" />
+      <RadioItem
+        :model-value="resolveDispatchSort(userData.settings.dispatch.sort) === 'proximity'"
+        horizontal
+        data-tooltip="Sort by the closer of running out of supply and reaching the repair target"
+        data-tooltip-position="bottom"
+        @update:model-value="v => v && setSort('proximity')">
+        DYNAMIC
+      </RadioItem>
+      <RadioItem
+        :model-value="resolveDispatchSort(userData.settings.dispatch.sort) === 'burn'"
+        horizontal
+        data-tooltip="Sort by days of supply remaining"
+        data-tooltip-position="bottom"
+        @update:model-value="v => v && setSort('burn')">
+        BURN
+      </RadioItem>
       <div :class="$style.spacer" />
       <PrunButton dark @click="reset">RESET</PrunButton>
       <PrunButton
