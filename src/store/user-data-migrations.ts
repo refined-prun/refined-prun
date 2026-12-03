@@ -17,6 +17,14 @@ function isCheckpoint(entry: MigrationEntry): entry is Checkpoint {
 // The date is for reference only, and it does not affect migration order.
 const migrations: MigrationEntry[] = [
   [
+    '30.11.2026 Add XIT DISPATCH sort',
+    userData => {
+      userData.settings.dispatch ??= {};
+      // Only fill a missing choice. proximity and burn are both remembered.
+      userData.settings.dispatch.sort ??= 'proximity';
+    },
+  ],
+  [
     '28.11.2026 Disable oog-no-loan-fulfill by default',
     userData => {
       if (!userData.settings.disabled.includes('oog-no-loan-fulfill')) {
