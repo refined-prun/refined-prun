@@ -40,7 +40,11 @@ import {
   type RouteStep,
   type RouteStop,
 } from '@src/features/XIT/RTACT/route-spec';
-import { shouldClickAddWaypoint, waypointNeedles } from '@src/features/XIT/RTACT/route-controls';
+import {
+  isNewWaypointScope,
+  shouldClickAddWaypoint,
+  waypointNeedles,
+} from '@src/features/XIT/RTACT/route-controls';
 import { rtRunBlock } from '@src/features/XIT/RTACT/rt-host';
 import { rtStageWindowSize } from '@src/features/XIT/RTACT/rt-stage-layout';
 import { PhaseResult, phaseFailed, phaseOk, retryPhase } from '@src/features/XIT/RTACT/route-retry';
@@ -188,6 +192,7 @@ async function applyRtStageLayout(tile: PrunTile) {
 async function addStop(ctx: BuildCtx, tile: PrunTile, stop: RouteStop) {
   const { waitAct, log, waitActionFeedback } = ctx;
   await waitAct(`Add waypoint ${stop.query}?`);
+  let previous: Element | undefined;
   await retryOn(ctx, tile, async () => {
     const picked = await pickLocation(tile.anchor, stop.query);
     const armed = addWaypointArmed(tile.anchor);
@@ -208,6 +213,13 @@ async function addStop(ctx: BuildCtx, tile: PrunTile, stop: RouteStop) {
         return phaseFailed(`Enter location reads "${raw}", not ${stop.query}.`);
       }
     }
+    // A later origin visit already has a waypoint with this name. Remember it so the
+    // wait below holds out for the new one.
+    const location = locationValue(tile.anchor);
+    previous = findWaypointScope(
+      tile.anchor,
+      waypointNeedles(stop.query, location, stationName(stop.query, location)),
+    );
     try {
       await clickControl(tile.anchor, 'ADD WAYPOINT', { requireArmed: true });
     } catch (err) {
@@ -220,7 +232,10 @@ async function addStop(ctx: BuildCtx, tile: PrunTile, stop: RouteStop) {
   const { canonical, needles } = await retryOn(ctx, tile, async () => {
     const current = locationValue(tile.anchor);
     const found = waypointNeedles(stop.query, current, stationName(stop.query, current));
-    const appeared = await waitFor(() => findWaypointScope(tile.anchor, found) !== undefined, 8000);
+    const appeared = await waitFor(
+      () => isNewWaypointScope(previous, findWaypointScope(tile.anchor, found)),
+      8000,
+    );
     return appeared
       ? phaseOk({ canonical: current, needles: found })
       : phaseFailed(`Could not find the new waypoint for ${stop.query}`);

@@ -329,3 +329,34 @@ export function freeShipLabels(rows: readonly (readonly string[])[]): string[] {
   }
   return labels;
 }
+
+// Node.compareDocumentPosition bits.
+const DOCUMENT_POSITION_CONTAINS = 8;
+const DOCUMENT_POSITION_FOLLOWING = 4;
+const DOCUMENT_POSITION_CONTAINED_BY = 16;
+
+interface PositionedNode<T> {
+  isConnected: boolean;
+  compareDocumentPosition(other: T): number;
+}
+
+// A later origin visit has the same name as the first waypoint, so a name match is found
+// before ADD WAYPOINT has added it. The new waypoint is the last one, so it counts only once
+// the match comes after the one seen before the click. Steps added sooner land on the
+// earlier visit.
+export function isNewWaypointScope<T extends PositionedNode<T>>(
+  previous: T | undefined,
+  scope: T | undefined,
+): boolean {
+  if (scope === undefined) {
+    return false;
+  }
+  if (previous === undefined || !previous.isConnected) {
+    return true;
+  }
+  const position = previous.compareDocumentPosition(scope);
+  return (
+    (position & DOCUMENT_POSITION_FOLLOWING) !== 0 &&
+    (position & (DOCUMENT_POSITION_CONTAINS | DOCUMENT_POSITION_CONTAINED_BY)) === 0
+  );
+}
