@@ -25,9 +25,10 @@ import {
   paddedLegSeconds,
   planSegmentTanks,
   ROUTE_DAY_MAX,
-  ROUTE_DAY_STEP,
   routeSupplyDays,
   snapDays,
+  snapSupplyDays,
+  SUPPLY_DAY_STEP,
   waitSeconds,
 } from '@src/features/XIT/ROUTE/route-calc';
 import {
@@ -527,15 +528,15 @@ function setDays(days: number) {
   if (current === undefined) {
     return;
   }
-  current.days = snapDays(days);
+  current.days = snapSupplyDays(days);
 }
 
 function onDaysChange(event: Event) {
   const input = event.target as HTMLInputElement;
   const parsed = Number(input.value);
-  const clamped = snapDays(Number.isFinite(parsed) ? parsed : 0);
+  const clamped = snapSupplyDays(Number.isFinite(parsed) ? parsed : 0);
   setDays(clamped);
-  input.value = clamped.toFixed(1);
+  input.value = clamped.toFixed(2);
 }
 
 function onFit() {
@@ -566,7 +567,7 @@ const fitTooltip = computed(() => {
   if (fit >= ROUTE_DAY_MAX) {
     return undefined;
   }
-  const over = snapDays(fit + ROUTE_DAY_STEP);
+  const over = snapSupplyDays(fit + SUPPLY_DAY_STEP);
   const segments = planOriginSegments(current.stops, over, fuelLoads.value, hold, current.loop);
   for (const segment of segments ?? []) {
     const overflow = segment.plan.firstOverflow;
@@ -877,10 +878,10 @@ function selectShip(event: Event) {
         <input
           :class="$style.days"
           type="number"
-          step="0.1"
+          step="0.01"
           min="0"
           max="999"
-          :value="supplyDays.toFixed(1)"
+          :value="supplyDays.toFixed(2)"
           @change="onDaysChange" />
         <span :data-tooltip="fitTooltip" data-tooltip-position="bottom">
           <PrunButton dark :disabled="selectedShip === undefined" @click="onFit">FIT</PrunButton>
@@ -1085,8 +1086,8 @@ function selectShip(event: Event) {
 }
 
 .days {
-  /* nn.n plus the number spinner. */
-  width: 9ch;
+  /* nn.nn plus the number spinner. */
+  width: 10ch;
 }
 
 .daysLabel {

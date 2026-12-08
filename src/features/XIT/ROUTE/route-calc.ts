@@ -2,6 +2,8 @@
 // Plain numbers in, plain numbers out. The buffers only supply the inputs.
 
 export const ROUTE_DAY_STEP = 0.1;
+// Stored supply days, FIT, and the supply-days field. Unset flight time stays on ROUTE_DAY_STEP.
+export const SUPPLY_DAY_STEP = 0.01;
 export const ROUTE_DAY_MAX = 999;
 export const FUEL_RESERVE_RATIO = 0.2;
 export const SECONDS_PER_DAY = 86400;
@@ -46,28 +48,37 @@ export function routeSupplyDays(stored: number | undefined, paddedSeconds: numbe
   return snapDays(paddedSeconds / SECONDS_PER_DAY);
 }
 
-export function snapDays(days: number) {
+function snapToStep(days: number, step: number, places: number) {
   if (!Number.isFinite(days)) {
     return 0;
   }
-  const snapped = Math.round(days / ROUTE_DAY_STEP) * ROUTE_DAY_STEP;
-  return Math.min(ROUTE_DAY_MAX, Math.max(0, Number(snapped.toFixed(1))));
+  const snapped = Math.round(days / step) * step;
+  return Math.min(ROUTE_DAY_MAX, Math.max(0, Number(snapped.toFixed(places))));
 }
 
-// Same monotonic search as maxFittingDays, at the route step of 0.1.
+export function snapDays(days: number) {
+  return snapToStep(days, ROUTE_DAY_STEP, 1);
+}
+
+export function snapSupplyDays(days: number) {
+  return snapToStep(days, SUPPLY_DAY_STEP, 2);
+}
+
+// Largest supply duration at SUPPLY_DAY_STEP whose plan still fits.
+// `fits` must be monotonic: if N fits, every smaller duration fits too.
 export function maxDaysAtStep(fits: (days: number) => boolean) {
-  const maxUnits = Math.round(ROUTE_DAY_MAX / ROUTE_DAY_STEP);
+  const maxUnits = Math.round(ROUTE_DAY_MAX / SUPPLY_DAY_STEP);
   let lo = 0;
   let hi = maxUnits;
   while (lo < hi) {
     const mid = lo + Math.ceil((hi - lo) / 2);
-    if (fits(snapDays(mid * ROUTE_DAY_STEP))) {
+    if (fits(snapSupplyDays(mid * SUPPLY_DAY_STEP))) {
       lo = mid;
     } else {
       hi = mid - 1;
     }
   }
-  return snapDays(lo * ROUTE_DAY_STEP);
+  return snapSupplyDays(lo * SUPPLY_DAY_STEP);
 }
 
 // Start full. If a leg would land below the reserve, top up at the stop

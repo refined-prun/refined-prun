@@ -81,13 +81,28 @@ describe('route import', () => {
     });
   });
 
-  it('drops a zero wait and snaps supply days to the route step', () => {
+  it('drops a zero wait and keeps hundredths of supply days', () => {
     const result = importRoute(
       JSON.stringify({ stops: [origin], supplyDays: 2.26, wait: { amount: 0, unit: 'hours' } }),
     );
     expect(result).toEqual({
       ok: true,
-      route: { name: 'Imported route', stops: [origin], days: 2.3 },
+      route: { name: 'Imported route', stops: [origin], days: 2.26 },
+    });
+  });
+
+  it('round-trips two-decimal supply days and leaves a one-decimal value unchanged', () => {
+    const route = saved();
+    route.days = 12.34;
+    const exported = importRoute(JSON.stringify(exportRoute(route)));
+    if (!exported.ok) {
+      throw new Error(exported.error);
+    }
+    expect(exported.route.days).toBe(12.34);
+    const tenths = importRoute(JSON.stringify({ stops: [origin], supplyDays: 7.5 }));
+    expect(tenths).toEqual({
+      ok: true,
+      route: { name: 'Imported route', stops: [origin], days: 7.5 },
     });
   });
 

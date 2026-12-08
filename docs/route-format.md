@@ -35,7 +35,7 @@ This loops AI1 → ZV-759c → AI1, and supplies ZV-759c from supply days.
 | `name`           | string           | `"Imported route"` | Route name.                                                                                                                            |
 | `stops`          | list of stops    | required           | The waypoints in order. See below.                                                                                                     |
 | `ship`           | string           | none               | Ship registration, such as `AVI-00090`. Dropped on import when you do not own that ship.                                               |
-| `supplyDays`     | number, 0 or more | from flight times | How many days of consumption each base receives. Snapped to 0.1, at most 999.                                                         |
+| `supplyDays`     | number, 0 or more | from flight times | How many days of consumption each base receives. Snapped to 0.01, at most 999.                                                        |
 | `loop`           | `true` / `false` | `true`             | `true` uses the game's Loop toggle, so the ship flies back to the first stop and starts again. `false` runs the stops once.            |
 | `returnToOrigin` | `true` / `false` | none               | Only on a one-way route. Records that TRANSITS was told the route ends back at its origin. The final origin visit is already in `stops`. |
 | `wait`           | object           | none               | A pause after the last waypoint: `{"amount": 3, "unit": "days"}`. Units are `seconds`, `minutes`, `hours`, `days`. Amount 0 means no wait. |

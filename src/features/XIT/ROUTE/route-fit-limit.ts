@@ -13,7 +13,7 @@ export function fitLimitText(
   const weight = overflow.weightOver > 0;
   const volume = overflow.volumeOver > 0;
   const measure = weight && volume ? 'weight and volume' : weight ? 'weight' : 'volume';
-  const head = `Fits ${days.toFixed(1)}d. More overfills the ${measure}`;
+  const head = `Fits ${days.toFixed(2)}d. More overfills the ${measure}`;
   if (overflow.stopId === undefined) {
     return `${head} leaving ${originLabel}: inputs for the bases.`;
   }

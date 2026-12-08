@@ -1,5 +1,5 @@
 import type { MaterialFilter } from '@src/features/XIT/ACT/material-groups/resupply/config';
-import { snapDays } from '@src/features/XIT/ROUTE/route-calc';
+import { snapSupplyDays } from '@src/features/XIT/ROUTE/route-calc';
 import { checkSupply, parseStopSteps } from '@src/features/XIT/ROUTE/route-cargo';
 import { repeatOriginKey, stopIdentity } from '@src/features/XIT/ROUTE/route-stops';
 import type { WaitUnit } from '@src/features/XIT/RTACT/route-spec';
@@ -127,7 +127,7 @@ export function importRoute(text: string): RouteImportResult {
     if (typeof json.supplyDays !== 'number' || !(json.supplyDays >= 0)) {
       return { ok: false, error: 'Invalid supplyDays (expected a number, 0 or more).' };
     }
-    route.days = snapDays(json.supplyDays);
+    route.days = snapSupplyDays(json.supplyDays);
   }
   if (json.loop !== undefined) {
     if (typeof json.loop !== 'boolean') {

@@ -11,6 +11,8 @@ import {
   planTank,
   routeSupplyDays,
   snapDays,
+  snapSupplyDays,
+  SUPPLY_DAY_STEP,
   transitStopIds,
   waitSeconds,
 } from '@src/features/XIT/ROUTE/route-calc';
@@ -112,7 +114,16 @@ describe('route days', () => {
     expect(routeSupplyDays(undefined, 86400 + waitSeconds({ amount: 1, unit: 'days' }))).toBe(2);
   });
 
-  it('fits the largest 0.1 day step that still passes', () => {
+  it('keeps a stored hundredth and still snaps flight time to 0.1', () => {
+    expect(snapSupplyDays(12.34)).toBe(12.34);
+    expect(snapSupplyDays(7.5)).toBe(7.5);
+    expect(snapSupplyDays(2.266)).toBe(2.27);
+    expect(snapSupplyDays(12.34 + SUPPLY_DAY_STEP)).toBe(12.35);
+  });
+
+  it('fits the largest 0.01 day step that still passes', () => {
+    expect(maxDaysAtStep(days => days <= 12.34)).toBe(12.34);
+    expect(maxDaysAtStep(days => days <= 12.349)).toBe(12.34);
     expect(maxDaysAtStep(days => days <= 0.3)).toBe(0.3);
     expect(maxDaysAtStep(() => false)).toBe(0);
     expect(maxDaysAtStep(() => true)).toBe(999);

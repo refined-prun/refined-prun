@@ -21,7 +21,18 @@ describe('fitLimitText', () => {
       'X',
       fixed,
     );
-    expect(text).toBe('Fits 4.2d. More overfills the weight leaving NC1: inputs for the bases.');
+    expect(text).toBe('Fits 4.20d. More overfills the weight leaving NC1: inputs for the bases.');
+  });
+
+  it('shows a hundredth in the fit that stops the next step', () => {
+    const text = fitLimitText(
+      12.34,
+      { ...overflow, weightLoad: 510, weightOver: 10 },
+      'NC1',
+      'X',
+      fixed,
+    );
+    expect(text).toBe('Fits 12.34d. More overfills the weight leaving NC1: inputs for the bases.');
   });
 
   it('splits a base pick-up into output and inputs still aboard', () => {
@@ -33,7 +44,7 @@ describe('fitLimitText', () => {
       fixed,
     );
     expect(text).toBe(
-      'Fits 7.0d. More overfills the volume after pick-up at Etherwind: 400m³ picked up, 105m³ inputs.',
+      'Fits 7.00d. More overfills the volume after pick-up at Etherwind: 400m³ picked up, 105m³ inputs.',
     );
   });
 });
