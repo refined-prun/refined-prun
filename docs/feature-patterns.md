@@ -525,7 +525,12 @@ into the sibling pane. Get the tile inside a Vue component via `useTile()`. Used
 POPI details shift-click feature, GOVBURN's planet view, and SHPI's shift-click SFC
 context item (same gesture as the SHPI INV / WAR buttons). Only intercept when
 `canOpenCompanion(tile)` is true so a docked screen tile still gets the game's plain
-click.
+click. The SHPI companion keeps the measured SHPI pane width. Its SFC pane is at least
+1.25× the fallback companion width, and wider when a flight-table cell would wrap.
+Height grows only until
+`C.MissionPlan.stats` (the ETA summary, above the route steps) is in view. Clicking
+Start in that companion sets the pane's `C.ScrollView.view` `scrollTop` to 0 so the
+confirmation overlay, which mounts inside that scroller, is on screen.
 
 ### Planet names and the right-click planet menu
 

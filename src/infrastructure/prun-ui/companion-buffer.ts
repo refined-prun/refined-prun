@@ -53,6 +53,13 @@ export async function openCompanionBuffer(
     Math.round(Math.max(height, companionHeight) * heightScale),
   );
 
+  // The pre-split tile id is what later resizes address. Record it before the
+  // split destroys the frame.
+  const windowEl = tile.frame.closest(`.${C.Window.window}`);
+  if (windowEl !== null) {
+    rememberSplitOwner(windowEl, tile.id, height);
+  }
+
   const children = await splitTile(tile);
   if (children === undefined) {
     return;
@@ -140,9 +147,19 @@ async function setChildCommand(child: Element, command: string) {
 // small integer, so a lookup by tile id there never matches. Record the id at split time
 // against the window element, which survives the split.
 const splitOwners = new WeakMap<Element, string>();
+// The window height before the split, so a companion swapped in later can size
+// itself as if it had been opened first.
+const splitBaseHeights = new WeakMap<Element, number>();
 
-export function rememberSplitOwner(windowEl: Element, ownerId: string) {
+export function rememberSplitOwner(windowEl: Element, ownerId: string, baseHeight?: number) {
   splitOwners.set(windowEl, ownerId);
+  if (baseHeight !== undefined) {
+    splitBaseHeights.set(windowEl, baseHeight);
+  }
+}
+
+export function splitBaseHeight(windowEl: Element | null | undefined): number | undefined {
+  return windowEl === null || windowEl === undefined ? undefined : splitBaseHeights.get(windowEl);
 }
 
 export function splitOwnerId(windowEl: Element | null | undefined): string | undefined {

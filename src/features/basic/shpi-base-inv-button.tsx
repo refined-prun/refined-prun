@@ -1,6 +1,7 @@
 import { shipsStore } from '@src/infrastructure/prun-api/data/ships';
 import { sitesStore } from '@src/infrastructure/prun-api/data/sites';
 import { storagesStore } from '@src/infrastructure/prun-api/data/storage';
+import { rememberSplitOwner } from '@src/infrastructure/prun-ui/companion-buffer';
 import { setBufferSize, showBuffer } from '@src/infrastructure/prun-ui/buffers';
 import {
   getLocationLineFromAddress,
@@ -71,6 +72,10 @@ async function openCompanionBuffer(tile: PrunTile, command: string) {
     const w = Number.isNaN(parsedW) ? 600 : parsedW;
     const h = Number.isNaN(parsedH) ? 400 : parsedH;
     setBufferSize(tile.id, w + 450, h);
+    // A later SFC swap into this split resizes through the pre-split tile id.
+    if (windowEl) {
+      rememberSplitOwner(windowEl, tile.id, h);
+    }
 
     const splitButton = _$$(tile.frame, C.TileControls.control).find(x => x.textContent === '|');
     await clickElement(splitButton);
