@@ -26,7 +26,11 @@ import { serializeStorage } from '@src/features/XIT/ACT/actions/utils';
 import { allExchangesValue } from '@src/features/XIT/ACT/actions/refuel/utils';
 import { setBufferSize, showBuffer } from '@src/infrastructure/prun-ui/buffers';
 import { matchUserBufferSize } from '@src/infrastructure/prun-ui/buffer-sizes';
-import { resolveDispatchAutoSize } from '@src/features/XIT/DISPATCH/dispatch-buffer-size';
+import {
+  fittedDispatchBodyHeight,
+  onScreenBodyCap,
+  resolveDispatchAutoSize,
+} from '@src/features/XIT/DISPATCH/dispatch-buffer-size';
 import { stagedDispatch } from '@src/features/XIT/DISPATCH/staged';
 import { userData } from '@src/store/user-data';
 import { vDraggable } from 'vue-draggable-plus';
@@ -196,10 +200,10 @@ const rows = computed(() =>
     .filter(x => x.config !== undefined),
 );
 
-// Size the window body to content width after the first data render. The
-// game applies the initial bufferSize asynchronously around tile creation,
-// so a direct style.width write gets clobbered — go through setBufferSize
-// (dispatched after mount, applied last) instead.
+// Size the window once, after the first data render. The game applies the
+// initial bufferSize asynchronously around tile creation, so a direct style
+// write gets clobbered — go through setBufferSize (dispatched after mount,
+// applied last) instead. One shot: a later hand resize must stick.
 const stopWidthWatch = watch([() => rows.value.length, panesEl], async ([length, panes]) => {
   if (length === 0 || !panes) {
     return;
@@ -208,7 +212,7 @@ const stopWidthWatch = watch([() => rows.value.length, panesEl], async ([length,
   await nextTick();
   const windowEl = tile.frame.closest(`.${C.Window.window}`) as HTMLElement | null;
   const bodyEl = windowEl ? (_$(windowEl, C.Window.body) as HTMLElement | null) : null;
-  if (!bodyEl) {
+  if (windowEl === null || bodyEl === null) {
     return;
   }
   let contentWidth = 0;
@@ -220,16 +224,34 @@ const stopWidthWatch = watch([() => rows.value.length, panesEl], async ([length,
   }
   const chrome = bodyEl.offsetWidth - panes.clientWidth;
   const fittedWidth = Math.min(contentWidth + chrome, window.innerWidth - 60);
-  const parsedHeight = parseInt(bodyEl.style.height, 10);
+  const rect = windowEl.getBoundingClientRect();
   // A XIT SET Buffers rule replaces this measurement, height included.
-  // With no rule, fittedWidth and the parsed height are the size, as before.
+  // With no rule, width is unchanged and height fits the rows, clamped so the
+  // window stays on screen. Do not write style.top: there is no position message.
   const [width, height] = resolveDispatchAutoSize(
     matchUserBufferSize(tile.fullCommand),
     fittedWidth,
-    parsedHeight,
+    measureDispatchBodyHeight(bodyEl, panes),
+    onScreenBodyCap(rect.top, rect.height, bodyEl.offsetHeight, document.body.clientHeight),
   );
   setBufferSize(tile.id, width, height);
 });
+
+function measureDispatchBodyHeight(bodyEl: HTMLElement, panes: HTMLElement) {
+  const layout = panes.parentElement;
+  if (layout === null) {
+    return Number.NaN;
+  }
+  const scrollView = layout.closest(`.${C.ScrollView.view}`) as HTMLElement | null;
+  const slot = scrollView?.clientHeight ?? layout.clientHeight;
+  // Only the scroll view and the layout. A child's own overflow (a clipped
+  // label) is not extra window height.
+  let overflow = Math.max(0, layout.scrollHeight - layout.clientHeight);
+  if (scrollView !== null) {
+    overflow = Math.max(overflow, scrollView.scrollHeight - scrollView.clientHeight);
+  }
+  return fittedDispatchBodyHeight(bodyEl.offsetHeight, slot, layout.scrollHeight, overflow);
+}
 
 const rowById = computed(() => {
   const map = new Map<string, { base: BaseEntry; config: DispatchBaseConfig }>();

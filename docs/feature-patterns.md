@@ -467,10 +467,14 @@ rows and the action bar are never hidden behind a scrollbar. Origin: BURNACT; al
 by GOVBURN's planner and runner windows.
 
 A matching XIT SET Buffers rule is the size, height included. DISPATCH's one-shot
-width watch must hand that rule to `setBufferSize` instead of the measured width;
-otherwise the measurement replaces the rule, and a height that has not landed in
-`style.height` yet falls back to 500. With no matching rule the measurement above
-is unchanged.
+watch must hand that rule to `setBufferSize` instead of the measurement; otherwise
+the measurement replaces the rule. With no matching rule, width is the measurement
+above and height is the layout's natural height plus the body chrome outside the
+ScrollView (`fittedDispatchBodyHeight`). That height is clamped to the space still
+on screen below the window's current top (`onScreenBodyCap`). Do not write
+`style.top`: there is no position message, and a style write snaps back on the next
+drag. The game's ScrollView then reaches any row that did not fit. A height that
+could not be measured falls back to 500.
 
 ### Matching the ACT runner window look
 
