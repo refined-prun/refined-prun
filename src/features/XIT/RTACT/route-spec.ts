@@ -17,6 +17,13 @@ export type LoadLimit = UnitsLimit | CapacityLimit;
 export type UnloadLimit = UnitsLimit | AllCarriedLimit;
 export type RefuelLimit = UnitsLimit | CapacityLimit;
 
+// The game's Load from / Unload into choice. Absent means leave the editor's default.
+export type StepInventory = 'base' | 'warehouse' | 'both';
+
+export function inventoryOptionLabel(inventory: StepInventory): string {
+  return inventory === 'both' ? 'base and warehouse' : inventory;
+}
+
 export interface LoadStep {
   kind: 'load';
   ticker: string;
@@ -24,6 +31,8 @@ export interface LoadStep {
   max: LoadLimit;
   // The game's Retain units: left at the location, everything above it is loaded.
   retain?: number;
+  // Which inventories the step uses. Absent leaves the game default (base and warehouse).
+  inventory?: StepInventory;
 }
 
 export interface UnloadStep {
@@ -31,6 +40,7 @@ export interface UnloadStep {
   ticker: string;
   min: UnloadLimit;
   max: UnloadLimit;
+  inventory?: StepInventory;
 }
 
 export interface WaitStep {
@@ -53,8 +63,9 @@ export interface ShipmentStep {
   kind: 'load-shipment' | 'unload-shipment';
 }
 
-// The game's Unload all command on a waypoint. It has no ticker and no editor: it unloads
-// everything the ship carries at that waypoint.
+// The game's Unload all command on a waypoint. It has no ticker. One click adds the row.
+// The row now has an Edit step control (Edit unload all step) for its inventory choice.
+// The runner does not open that editor; the row text is still the signal the step landed.
 export interface UnloadAllStep {
   kind: 'unload-all';
 }
@@ -152,17 +163,22 @@ export function shipmentRowText(step: ShipmentStep): string {
     : 'All shipments bound for this waypoint';
 }
 
-// The description the game shows on an Unload all step's row once it is added. The row has
-// no pencil and no editor, so this is the only signal that the step landed.
+// The description the game shows on an Unload all step's row once it is added. The runner
+// counts this text. The row also has an Edit step pencil as of 2026-12-09; the add path
+// does not open it.
 export const UNLOAD_ALL_ROW_TEXT = 'All materials in the cargo hold';
 
 // Plain-text step for the RTEXEC preview and log: "Load 120 RAT", "Unload all DW carried".
 export function stepSummary(step: RouteStep): string {
   switch (step.kind) {
     case 'load':
-      return loadText(step);
+      return withInventory(loadText(step), step.inventory, 'from');
     case 'unload':
-      return `Unload ${amountText(step.ticker, step.min, step.max)}`;
+      return withInventory(
+        `Unload ${amountText(step.ticker, step.min, step.max)}`,
+        step.inventory,
+        'into',
+      );
     case 'refuel':
       return `Refuel ${step.tank} from ${step.source === 'ship' ? 'ship' : 'local'}, ${rangeText(step.min, step.max, 'SF')}`;
     case 'wait':
@@ -207,6 +223,17 @@ function amountText(ticker: string, min: LoadLimit | UnloadLimit, max: LoadLimit
 }
 
 // "Load excess RAT, retain 120": take everything above what the location keeps.
+function withInventory(
+  text: string,
+  inventory: StepInventory | undefined,
+  direction: 'from' | 'into',
+): string {
+  if (inventory === undefined) {
+    return text;
+  }
+  return `${text}, ${direction} ${inventoryOptionLabel(inventory)}`;
+}
+
 function loadText(step: LoadStep): string {
   const retain = step.retain ?? 0;
   if (retain <= 0) {
@@ -603,7 +630,13 @@ function parsePayloadStep(
   if (kind !== 'load' && kind !== 'unload') {
     return { ok: false, error: 'Route payload step kind is invalid' };
   }
-  const cargo = step as { ticker?: unknown; min?: unknown; max?: unknown; retain?: unknown };
+  const cargo = step as {
+    ticker?: unknown;
+    min?: unknown;
+    max?: unknown;
+    retain?: unknown;
+    inventory?: unknown;
+  };
   if (typeof cargo.ticker !== 'string' || !/^[A-Z0-9]{1,4}$/.test(cargo.ticker)) {
     return { ok: false, error: 'Route payload ticker is invalid' };
   }
@@ -623,6 +656,13 @@ function parsePayloadStep(
       }
       load.retain = cargo.retain;
     }
+    const loadInventory = readInventory(cargo.inventory);
+    if (!loadInventory.ok) {
+      return loadInventory;
+    }
+    if (loadInventory.inventory !== undefined) {
+      load.inventory = loadInventory.inventory;
+    }
     return { ok: true, step: load };
   }
   const min = payloadLimit(cargo.min, 'unload');
@@ -633,10 +673,32 @@ function parsePayloadStep(
   if (!max.ok) {
     return max;
   }
-  return {
-    ok: true,
-    step: { kind: 'unload', ticker: cargo.ticker, min: min.limit, max: max.limit },
+  const unloadInventory = readInventory(cargo.inventory);
+  if (!unloadInventory.ok) {
+    return unloadInventory;
+  }
+  const unload: UnloadStep = {
+    kind: 'unload',
+    ticker: cargo.ticker,
+    min: min.limit,
+    max: max.limit,
   };
+  if (unloadInventory.inventory !== undefined) {
+    unload.inventory = unloadInventory.inventory;
+  }
+  return { ok: true, step: unload };
+}
+
+function readInventory(
+  value: unknown,
+): { ok: true; inventory?: StepInventory } | { ok: false; error: string } {
+  if (value === undefined) {
+    return { ok: true };
+  }
+  if (value === 'base' || value === 'warehouse' || value === 'both') {
+    return { ok: true, inventory: value };
+  }
+  return { ok: false, error: 'Route payload inventory is invalid' };
 }
 
 function payloadLimit(

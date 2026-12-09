@@ -376,8 +376,9 @@ async function addStep(
   const summary = stepSummary(step);
   await waitAct(`Add ${summary} at ${stop.query}?`);
   if (isUnloadAllStep(step)) {
-    // One click adds the row with no pencil and no editor. Its description is the only
-    // signal, and the row can sit outside the waypoint's block, so count it over the route.
+    // One click adds the row. Its description is the signal, and the row can sit outside
+    // the waypoint's block, so count it over the route. The row now has an Edit step
+    // pencil; this path does not open it.
     let rowsBefore = 0;
     await retryOn(ctx, tile, async () => {
       const scope = findWaypointScope(tile.anchor, needles);

@@ -7,6 +7,7 @@ import {
   routeSummaryLines,
   isUnloadAllStep,
   stepCommandLabel,
+  inventoryOptionLabel,
   stepSummary,
 } from './route-spec';
 
@@ -211,5 +212,67 @@ describe('unload-all step', () => {
       [{ kind: 'unload-all' }],
       [],
     ]);
+  });
+});
+
+describe('step inventory', () => {
+  const load = {
+    kind: 'load' as const,
+    ticker: 'RAT',
+    min: { mode: 'units' as const, amount: 0 },
+    max: { mode: 'capacity' as const },
+    retain: 20,
+    inventory: 'base' as const,
+  };
+
+  it('names the editor option the runner clicks', () => {
+    expect(inventoryOptionLabel('base')).toBe('base');
+    expect(inventoryOptionLabel('warehouse')).toBe('warehouse');
+    expect(inventoryOptionLabel('both')).toBe('base and warehouse');
+  });
+
+  it('previews a pinned inventory and round-trips it through the payload', () => {
+    expect(stepSummary(load)).toBe('Load excess RAT, retain 20, from base');
+    expect(stepSummary({ ...load, inventory: undefined })).toBe('Load excess RAT, retain 20');
+    expect(
+      stepSummary({
+        kind: 'unload',
+        ticker: 'DW',
+        min: { mode: 'units', amount: 0 },
+        max: { mode: 'units', amount: 4 },
+        inventory: 'base',
+      }),
+    ).toBe('Unload DW (min 0, max 4), into base');
+    const payload = parseRoutePayload(
+      JSON.stringify({
+        stops: [
+          { query: 'ANT', steps: [load] },
+          {
+            query: 'BEN',
+            steps: [
+              {
+                kind: 'unload',
+                ticker: 'DW',
+                min: { mode: 'units', amount: 0 },
+                max: { mode: 'units', amount: 4 },
+                inventory: 'warehouse',
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(payload.ok && payload.spec.stops[0]?.steps[0]).toEqual(load);
+    expect(payload.ok && payload.spec.stops[1]?.steps[0]).toMatchObject({ inventory: 'warehouse' });
+    expect(
+      parseRoutePayload(
+        JSON.stringify({
+          stops: [
+            { query: 'ANT', steps: [{ ...load, inventory: 'hold' }] },
+            { query: 'BEN', steps: [] },
+          ],
+        }),
+      ).ok,
+    ).toBe(false);
   });
 });

@@ -96,6 +96,7 @@ describe('buildRouteSpec', () => {
         ticker: 'DW',
         min: { mode: 'units', amount: 0 },
         max: { mode: 'units', amount: 4 },
+        inventory: 'base',
       },
       {
         kind: 'load',
@@ -103,12 +104,14 @@ describe('buildRouteSpec', () => {
         min: { mode: 'units', amount: 0 },
         max: { mode: 'capacity' },
         retain: 4,
+        inventory: 'base',
       },
       {
         kind: 'unload',
         ticker: 'RAT',
         min: { mode: 'units', amount: 0 },
         max: { mode: 'units', amount: 2 },
+        inventory: 'base',
       },
       {
         kind: 'load',
@@ -116,8 +119,15 @@ describe('buildRouteSpec', () => {
         min: { mode: 'units', amount: 0 },
         max: { mode: 'capacity' },
         retain: 2,
+        inventory: 'base',
       },
-      { kind: 'load', ticker: 'FE', min: { mode: 'units', amount: 0 }, max: { mode: 'capacity' } },
+      {
+        kind: 'load',
+        ticker: 'FE',
+        min: { mode: 'units', amount: 0 },
+        max: { mode: 'capacity' },
+        inventory: 'base',
+      },
       {
         kind: 'refuel',
         tank: 'STL',
@@ -137,6 +147,43 @@ describe('buildRouteSpec', () => {
     expect(built.spec.stops[3]).toMatchObject({ fuelUsage: 20 });
     expect(built.spec.stops[3]?.steps.map(step => step.kind)).toEqual(['unload', 'load', 'refuel']);
     expect(built.spec.stops[3]?.steps[2]).toMatchObject({ kind: 'refuel', tank: 'FTL' });
+  });
+
+  it('keeps a CX origin load on the game default and pins base steps to the base store', () => {
+    const built = buildRouteSpec(input(true));
+    expect(built.ok).toBe(true);
+    if (!built.ok) {
+      return;
+    }
+    const originLoads = (built.spec.stops[0]?.steps ?? []).filter(step => step.kind === 'load');
+    expect(originLoads.length).toBeGreaterThan(0);
+    for (const step of originLoads) {
+      expect(step.inventory).toBeUndefined();
+    }
+    expect(built.spec.stops[0]?.steps[0]).toEqual({ kind: 'unload-all' });
+    const baseCargo = (built.spec.stops[1]?.steps ?? []).filter(
+      step => step.kind === 'load' || step.kind === 'unload',
+    );
+    expect(baseCargo.length).toBeGreaterThan(0);
+    for (const step of baseCargo) {
+      expect(step.inventory).toBe('base');
+    }
+  });
+
+  it('pins departure loads to the base store when the origin is a base', () => {
+    const source = input(true);
+    source.stops = [{ kind: 'base', id: 'ZV-194a' }, ...source.stops.slice(1)];
+    const built = buildRouteSpec(source);
+    expect(built.ok).toBe(true);
+    if (!built.ok) {
+      return;
+    }
+    const loads = (built.spec.stops[0]?.steps ?? []).filter(step => step.kind === 'load');
+    expect(loads.length).toBeGreaterThan(0);
+    for (const step of loads) {
+      expect(step.inventory).toBe('base');
+    }
+    expect(built.spec.stops[0]?.steps[0]).toEqual({ kind: 'unload-all' });
   });
 
   it('unloads picked-up outputs at the final stop when the route does not loop', () => {
@@ -311,13 +358,20 @@ describe('buildRouteSpec', () => {
         (step.kind === 'load' || step.kind === 'unload') && ['FE', 'AL'].includes(step.ticker),
     );
     expect(steps).toEqual([
-      { kind: 'load', ticker: 'AL', min: { mode: 'units', amount: 0 }, max: { mode: 'capacity' } },
+      {
+        kind: 'load',
+        ticker: 'AL',
+        min: { mode: 'units', amount: 0 },
+        max: { mode: 'capacity' },
+        inventory: 'base',
+      },
       {
         kind: 'load',
         ticker: 'FE',
         min: { mode: 'units', amount: 0 },
         max: { mode: 'capacity' },
         retain: 7,
+        inventory: 'base',
       },
     ]);
   });

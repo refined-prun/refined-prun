@@ -4,6 +4,7 @@ import {
 } from '@src/features/XIT/ACT/material-groups/resupply/milk-run';
 import { arrivingLeg, transitStopIds, waitSeconds } from '@src/features/XIT/ROUTE/route-calc';
 import type {
+  LoadStep,
   RefuelStep,
   RouteSpec,
   RouteStep,
@@ -213,16 +214,25 @@ function pushUnloadAll(steps: RouteStep[], tickers: readonly string[]) {
   }
 }
 
-function pushDepartureLoads(steps: RouteStep[], departure: Record<string, number>) {
+function pushDepartureLoads(
+  steps: RouteStep[],
+  departure: Record<string, number>,
+  originKind: 'cx' | 'base' | undefined,
+) {
   for (const ticker of positiveTickers(departure)) {
     const amount = departure[ticker] ?? 0;
-    steps.push({ kind: 'load', ticker, min: units(amount), max: units(amount) });
+    const step: RouteStep = { kind: 'load', ticker, min: units(amount), max: units(amount) };
+    // A base origin's countdown counts the base store only. A CX has no base store.
+    if (originKind === 'base' && step.kind === 'load') {
+      step.inventory = 'base';
+    }
+    steps.push(step);
   }
 }
 
 // Load whatever the location holds above `retain`, up to what the hold takes.
-function loadExcess(ticker: string, retain: number): RouteStep {
-  const step: RouteStep = { kind: 'load', ticker, min: nothing, max: capacity };
+function loadExcess(ticker: string, retain: number): LoadStep {
+  const step: LoadStep = { kind: 'load', ticker, min: nothing, max: capacity };
   if (retain > 0) {
     step.retain = retain;
   }
@@ -242,11 +252,11 @@ function pushBaseSteps(
 ) {
   for (const ticker of positiveTickers(bill)) {
     const amount = bill?.[ticker] ?? 0;
-    steps.push({ kind: 'unload', ticker, min: nothing, max: units(amount) });
-    steps.push(loadExcess(ticker, amount));
+    steps.push({ kind: 'unload', ticker, min: nothing, max: units(amount), inventory: 'base' });
+    steps.push({ ...loadExcess(ticker, amount), inventory: 'base' });
   }
   for (const ticker of positiveTickers(loaded)) {
-    steps.push(loadExcess(ticker, ownUse?.[ticker] ?? 0));
+    steps.push({ ...loadExcess(ticker, ownUse?.[ticker] ?? 0), inventory: 'base' });
   }
 }
 
@@ -292,6 +302,7 @@ function buildSegmentedRouteSpec(
       pushDepartureLoads(
         steps,
         departureAmounts(segment.bills, segment.sourced, segment.departureExtra),
+        kindOf(input.stops, id),
       );
     } else if (segment !== undefined && kindOf(input.stops, id) === 'base') {
       pushBaseSteps(
@@ -352,10 +363,7 @@ export function buildRouteSpec(
     } else if (first) {
       pushUnloadAll(steps, materials);
       steps.push(refuel('STL'), refuel('FTL'));
-      for (const ticker of positiveTickers(departure)) {
-        const amount = departure[ticker] ?? 0;
-        steps.push({ kind: 'load', ticker, min: units(amount), max: units(amount) });
-      }
+      pushDepartureLoads(steps, departure, kindOf(input.stops, id));
     } else if (kindOf(input.stops, id) === 'base') {
       pushBaseSteps(
         steps,

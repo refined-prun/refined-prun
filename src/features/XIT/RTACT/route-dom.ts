@@ -1,6 +1,7 @@
 import { routeUsagePercent } from '@src/features/XIT/RTACT/route-usage';
 import {
   editorTitle,
+  inventoryOptionLabel,
   sourceLabel,
   stepCommandLabel,
   tankLabel,
@@ -475,6 +476,9 @@ export async function fillStepEditor(editor: Element, step: EditableStep): Promi
     await applyLimit(editor, 'Maximum', step.max);
     if (step.kind === 'load' && step.retain !== undefined) {
       fillRetain(editor, step.retain);
+    }
+    if (step.inventory !== undefined) {
+      await clickModeWord(editor, inventoryOptionLabel(step.inventory));
     }
     return;
   }
