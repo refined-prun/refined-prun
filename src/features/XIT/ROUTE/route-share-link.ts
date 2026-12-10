@@ -25,7 +25,7 @@ export async function savedGameRoute(rtId: string): Promise<SavedGameRoute> {
   }
   const command = `RT ${rtId.trim()}`;
   const hadView = undocked(command);
-  let viewWindow: HTMLElement | undefined;
+  let viewWindow: Element | undefined;
   try {
     viewWindow = await showBuffer(command);
   } catch {
@@ -50,7 +50,7 @@ export async function savedGameRoute(rtId: string): Promise<SavedGameRoute> {
   }
   closeOpened(hadView, viewWindow);
   const hadList = undocked('RT');
-  let listWindow: HTMLElement | undefined;
+  let listWindow: Element | undefined;
   try {
     listWindow = await showBuffer('RT');
   } catch {
@@ -120,7 +120,7 @@ function listShowsId(anchor: Element, rtId: string) {
   return routeRowIndices(rows, rtId, rtId).length > 0;
 }
 
-function closeOpened(alreadyOpen: boolean, window: HTMLElement | undefined) {
+function closeOpened(alreadyOpen: boolean, window: Element | undefined) {
   if (alreadyOpen || window === undefined) {
     return;
   }
