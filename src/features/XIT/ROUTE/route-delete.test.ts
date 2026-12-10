@@ -4,6 +4,8 @@ import {
   deleteOutcome,
   gameRouteMissing,
   linkedRtId,
+  matchingRtLeaf,
+  rtPresence,
   routeNameFrom,
   routeRowIndices,
   routeRowRemoved,
@@ -18,6 +20,34 @@ describe('linkedRtId', () => {
   it('does not link a route without a stored game id', () => {
     expect(linkedRtId({})).toBeUndefined();
     expect(linkedRtId({ rtId: '   ' })).toBeUndefined();
+  });
+});
+
+describe('rtPresence', () => {
+  it('finds the id the game shows, ignoring case', () => {
+    expect(matchingRtLeaf(['RT-3243-ADVEC', 'Loop'], 'rt-3243-advec')).toBe('RT-3243-ADVEC');
+    expect(
+      rtPresence({
+        frameText: 'RT rt-3243-advec',
+        leaves: ['RT-3243-ADVEC'],
+        rtId: 'rt-3243-advec',
+        listReady: false,
+        listShowsId: false,
+      }),
+    ).toBe('found');
+  });
+
+  it('does not call a route missing until the list has rendered without it', () => {
+    const missing = {
+      frameText: 'RT rt-3243-advec No route found.',
+      leaves: [] as string[],
+      rtId: 'rt-3243-advec',
+      listReady: false,
+      listShowsId: false,
+    };
+    expect(rtPresence(missing)).toBe('pending');
+    expect(rtPresence({ ...missing, listReady: true, listShowsId: true })).toBe('pending');
+    expect(rtPresence({ ...missing, listReady: true })).toBe('missing');
   });
 });
 

@@ -1,14 +1,17 @@
 import type { MaterialFilter } from '@src/features/XIT/ACT/material-groups/resupply/config';
 import { snapSupplyDays } from '@src/features/XIT/ROUTE/route-calc';
 import { checkSupply, parseStopSteps } from '@src/features/XIT/ROUTE/route-cargo';
+import { linkedRtId } from '@src/features/XIT/ROUTE/route-delete';
 import { repeatOriginKey, stopIdentity } from '@src/features/XIT/ROUTE/route-stops';
 import type { WaitUnit } from '@src/features/XIT/RTACT/route-spec';
 
 const MATERIAL_FILTERS: readonly MaterialFilter[] = ['All', 'Workforce', 'Production'];
 
 // The shareable JSON for one ROUTECONFIG route. Stops are natural ids (AI1, ZV-759c), so a
-// route moves between players. Flight times and the game route id stay behind: they belong
-// to one player's ship and game, and TRANSITS measures them again.
+// route moves between players. Flight times stay behind: they belong to one player's ship,
+// and TRANSITS measures them again. A linked game route's id goes with the file so another
+// PC can link the import to that saved game route. The id is not written onto the route
+// here: import only links it after the game still has that route.
 export const ROUTE_SHARE_FORMAT = 'rpr-route';
 export const ROUTE_SHARE_VERSION = 1;
 
@@ -22,6 +25,7 @@ export interface RouteShareJson {
   loop: boolean;
   returnToOrigin?: boolean;
   wait?: { amount: number; unit: WaitUnit };
+  rtId?: string;
 }
 
 export interface RouteShareStop {
@@ -34,7 +38,17 @@ export interface RouteShareStop {
 
 export type ImportedRoute = Omit<UserData.ShippingRoute, 'id'>;
 
-export type RouteImportResult = { ok: true; route: ImportedRoute } | { ok: false; error: string };
+export type RouteImportResult =
+  | { ok: true; route: ImportedRoute; rtId?: string }
+  | { ok: false; error: string };
+
+export function unmatchedRtWarning(rtId: string) {
+  return `${rtId} does not match a saved game route. IMPORT ANYWAY creates the route unlinked. SKIP leaves it out.`;
+}
+
+export function unreadRtWarning(rtId: string) {
+  return `Could not tell whether ${rtId} is a saved game route. IMPORT ANYWAY creates the route unlinked. SKIP leaves it out.`;
+}
 
 const WAIT_UNITS: readonly WaitUnit[] = ['seconds', 'minutes', 'hours', 'days'];
 
@@ -57,6 +71,10 @@ export function exportRoute(route: UserData.ShippingRoute): RouteShareJson {
   }
   if (route.wait !== undefined && route.wait.amount > 0) {
     json.wait = { amount: route.wait.amount, unit: route.wait.unit };
+  }
+  const linked = linkedRtId(route);
+  if (linked !== undefined) {
+    json.rtId = linked;
   }
   return json;
 }
@@ -148,7 +166,23 @@ export function importRoute(text: string): RouteImportResult {
     }
     route.wait = wait;
   }
-  return { ok: true, route };
+  const rtId = importRtId(json.rtId);
+  if (!rtId.ok) {
+    return rtId;
+  }
+  return rtId.rtId === undefined ? { ok: true, route } : { ok: true, route, rtId: rtId.rtId };
+}
+
+// A non-string is an error. Blank is the same as leaving the field out.
+function importRtId(value: unknown): { ok: true; rtId?: string } | { ok: false; error: string } {
+  if (value === undefined) {
+    return { ok: true };
+  }
+  if (typeof value !== 'string') {
+    return { ok: false, error: 'Invalid rtId.' };
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? { ok: true, rtId: trimmed } : { ok: true };
 }
 
 function importStops(value: unknown): UserData.ShippingRouteStop[] | string {

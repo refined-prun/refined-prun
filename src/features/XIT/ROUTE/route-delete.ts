@@ -68,6 +68,37 @@ export function gameRouteMissing(viewText: string): boolean {
   return /no route found/i.test(viewText);
 }
 
+// The id text the game shows, when one leaf is that id. Comparison ignores case.
+export function matchingRtLeaf(leaves: readonly string[], rtId: string): string | undefined {
+  const id = rtId.trim().toUpperCase();
+  if (id.length === 0) {
+    return undefined;
+  }
+  return leaves.find(text => text.trim().toUpperCase() === id)?.trim();
+}
+
+// Found when the route view shows the id and does not say the route is missing.
+// Missing only once the RT list has rendered and no longer shows the id. Anything
+// else is still loading, or the view and the list disagree.
+export function rtPresence(input: {
+  frameText: string;
+  leaves: readonly string[];
+  rtId: string;
+  listReady: boolean;
+  listShowsId: boolean;
+}): 'found' | 'missing' | 'pending' {
+  if (
+    matchingRtLeaf(input.leaves, input.rtId) !== undefined &&
+    !gameRouteMissing(input.frameText)
+  ) {
+    return 'found';
+  }
+  if (!gameRouteMissing(input.frameText) || !input.listReady || input.listShowsId) {
+    return 'pending';
+  }
+  return 'missing';
+}
+
 // Removed means exactly one row fewer and no row still matches the route.
 export function routeRowRemoved(
   before: readonly (readonly string[])[],

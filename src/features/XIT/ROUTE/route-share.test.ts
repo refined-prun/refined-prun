@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { exportRoute, importRoute } from '@src/features/XIT/ROUTE/route-share';
+import {
+  exportRoute,
+  importRoute,
+  unmatchedRtWarning,
+  unreadRtWarning,
+} from '@src/features/XIT/ROUTE/route-share';
 import { repeatOriginKey, stopInstanceKey } from '@src/features/XIT/ROUTE/route-stops';
 
 const origin = { kind: 'cx' as const, id: 'AI1' };
@@ -23,7 +28,7 @@ function saved(): UserData.ShippingRoute {
 }
 
 describe('route export', () => {
-  it('keeps the plan and leaves the flight times and game route behind', () => {
+  it('keeps the plan and the linked game route, and leaves the flight times behind', () => {
     expect(exportRoute(saved())).toEqual({
       format: 'rpr-route',
       version: 1,
@@ -34,7 +39,22 @@ describe('route export', () => {
       loop: false,
       returnToOrigin: true,
       wait: { amount: 3, unit: 'days' },
+      rtId: 'RT-ZGIX-5381',
     });
+  });
+
+  it('does not export a game route id when the route is unlinked', () => {
+    const route = saved();
+    route.rtId = undefined;
+    const json = exportRoute(route);
+    expect(json.rtId).toBeUndefined();
+    expect('rtId' in json).toBe(false);
+  });
+
+  it('keeps a lower-case game id as the game shows it', () => {
+    const route = saved();
+    route.rtId = ' rt-3243-advec ';
+    expect(exportRoute(route).rtId).toBe('rt-3243-advec');
   });
 
   it('writes an absent loop as a loop', () => {
@@ -61,6 +81,47 @@ describe('route import', () => {
     expect(stops[0]?.key).toBeUndefined();
     expect(stops[2]?.key?.startsWith('cx:AI1#')).toBe(true);
     expect(new Set(stops.map(stopInstanceKey)).size).toBe(4);
+    expect(result.rtId).toBe('RT-ZGIX-5381');
+    expect(result.route.rtId).toBeUndefined();
+  });
+
+  it('does not require or apply an rt id when the file has none', () => {
+    const result = importRoute(
+      '{"stops":[{"kind":"cx","id":" ai1 "},{"kind":"base","id":"ZV-759c"}]}',
+    );
+    expect(result).toEqual({
+      ok: true,
+      route: { name: 'Imported route', stops: [origin, deimos] },
+    });
+    if (!result.ok) {
+      return;
+    }
+    expect(result.rtId).toBeUndefined();
+    expect(result.route.rtId).toBeUndefined();
+  });
+
+  it('keeps a carried rt id off the route until the import links it', () => {
+    const result = importRoute('{"stops":[{"kind":"cx","id":"AI1"}],"rtId":" rt-3243-advec "}');
+    expect(result).toEqual({
+      ok: true,
+      route: { name: 'Imported route', stops: [origin] },
+      rtId: 'rt-3243-advec',
+    });
+  });
+
+  it('drops a blank rt id', () => {
+    const result = importRoute('{"stops":[{"kind":"cx","id":"AI1"}],"rtId":"  "}');
+    expect(result).toEqual({
+      ok: true,
+      route: { name: 'Imported route', stops: [origin] },
+    });
+  });
+
+  it('warns that an unmatched id does not match, and that an unread id is unknown', () => {
+    expect(unmatchedRtWarning('rt-3243-advec')).toContain('does not match a saved game route');
+    expect(unmatchedRtWarning('rt-3243-advec')).toContain('IMPORT ANYWAY');
+    expect(unmatchedRtWarning('rt-3243-advec')).toContain('SKIP');
+    expect(unreadRtWarning('rt-3243-advec')).toContain('Could not tell');
   });
 
   it('takes a hand-written route with only stops', () => {
@@ -175,6 +236,7 @@ describe('route import', () => {
       'Invalid stop 1 (expected {"kind": "cx" | "base", "id": ...}).',
     ],
     ['{"stops":[{"kind":"cx","id":"  "}]}', 'Invalid stop 1 (empty id).'],
+    ['{"stops":[{"kind":"cx","id":"AI1"}],"rtId":1}', 'Invalid rtId.'],
     ['{"stops":[{"kind":"cx","id":"AI1"}],"loop":"yes"}', 'Invalid loop (expected true or false).'],
     [
       '{"stops":[{"kind":"cx","id":"AI1"}],"supplyDays":-1}',

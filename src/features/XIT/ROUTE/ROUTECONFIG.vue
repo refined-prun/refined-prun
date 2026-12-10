@@ -49,7 +49,14 @@ import {
   ROUTE_STOP_MIME,
   shippingRoutes,
 } from '@src/features/XIT/ROUTE/routes';
-import { exportRoute, importRoute } from '@src/features/XIT/ROUTE/route-share';
+import {
+  exportRoute,
+  importRoute,
+  unmatchedRtWarning,
+  unreadRtWarning,
+  type ImportedRoute,
+} from '@src/features/XIT/ROUTE/route-share';
+import { savedGameRoute, type SavedGameRoute } from '@src/features/XIT/ROUTE/route-share-link';
 import { linkedRtId } from '@src/features/XIT/ROUTE/route-delete';
 import { requestRouteDelete } from '@src/features/XIT/ROUTE/route-delete-run';
 import {
@@ -436,11 +443,23 @@ const shareOpen = ref(false);
 const shareText = ref('');
 const shareStatus = ref('');
 const shareError = ref(false);
+const shareBusy = ref(false);
+const pendingImport = ref<
+  { route: ImportedRoute; rtId: string; notes: string[]; unknown: boolean } | undefined
+>();
 
 function setShareStatus(text: string, error = false) {
   shareStatus.value = text;
   shareError.value = error;
 }
+
+watch(shareText, () => {
+  if (pendingImport.value === undefined) {
+    return;
+  }
+  pendingImport.value = undefined;
+  setShareStatus('');
+});
 
 async function onExport() {
   const current = route.value;
@@ -462,16 +481,11 @@ async function onExport() {
 
 function onShareToggle() {
   shareOpen.value = !shareOpen.value;
+  pendingImport.value = undefined;
   setShareStatus('');
 }
 
-function onImport() {
-  const result = importRoute(shareText.value);
-  if (!result.ok) {
-    setShareStatus(result.error, true);
-    return;
-  }
-  const imported = result.route;
+function importNotes(imported: ImportedRoute) {
   const notes: string[] = [];
   const ship = imported.ship;
   if (ship !== undefined && !shipOptions().some(x => x.value === ship)) {
@@ -488,14 +502,75 @@ function onImport() {
   if (foreign.length > 0) {
     notes.push(`no base of yours at ${foreign.join(', ')}, so the plan delivers nothing there`);
   }
+  return notes;
+}
+
+function finishImport(imported: ImportedRoute, notes: string[]) {
   const created = addImportedRoute(imported);
   selectedId.value = created.id;
+  pendingImport.value = undefined;
   const count = created.stops.length;
   const note = notes.length > 0 ? `: ${notes.join('; ')}` : '';
   setShareStatus(
     `Imported ${created.name} (${count} stop${count === 1 ? '' : 's'})${note}. ` +
       'Run TRANSITS for flight times.',
   );
+}
+
+async function onImport() {
+  if (shareBusy.value) {
+    return;
+  }
+  const result = importRoute(shareText.value);
+  if (!result.ok) {
+    pendingImport.value = undefined;
+    setShareStatus(result.error, true);
+    return;
+  }
+  const notes = importNotes(result.route);
+  const rtId = result.rtId;
+  if (rtId === undefined) {
+    finishImport(result.route, notes);
+    return;
+  }
+  const text = shareText.value;
+  shareBusy.value = true;
+  pendingImport.value = undefined;
+  setShareStatus(`Checking ${rtId}.`);
+  let saved: SavedGameRoute;
+  try {
+    saved = await savedGameRoute(rtId);
+  } catch {
+    saved = { kind: 'unknown' };
+  }
+  shareBusy.value = false;
+  if (!shareOpen.value || shareText.value !== text) {
+    setShareStatus('');
+    return;
+  }
+  if (saved.kind === 'found') {
+    finishImport({ ...result.route, rtId: saved.rtId }, [...notes, `linked to ${saved.rtId}`]);
+    return;
+  }
+  pendingImport.value = { route: result.route, rtId, notes, unknown: saved.kind === 'unknown' };
+  setShareStatus(saved.kind === 'missing' ? unmatchedRtWarning(rtId) : unreadRtWarning(rtId), true);
+}
+
+function onImportAnyway() {
+  const pending = pendingImport.value;
+  if (pending === undefined) {
+    return;
+  }
+  finishImport(pending.route, [...pending.notes, `${pending.rtId} was not linked`]);
+}
+
+function onSkipImport() {
+  const pending = pendingImport.value;
+  if (pending === undefined) {
+    return;
+  }
+  pendingImport.value = undefined;
+  setShareStatus(`Skipped ${pending.route.name}. Nothing was imported.`);
 }
 
 function onSelect(event: Event) {
@@ -903,7 +978,11 @@ function selectShip(event: Event) {
         spellcheck="false"
         placeholder='{"name":"Route","stops":[{"kind":"cx","id":"AI1"},{"kind":"base","id":"ZV-759c"}]}' />
       <div :class="$style.shareBar">
-        <PrunButton primary @click="onImport">IMPORT AS NEW ROUTE</PrunButton>
+        <PrunButton v-if="pendingImport" primary @click="onImportAnyway">IMPORT ANYWAY</PrunButton>
+        <PrunButton v-if="pendingImport" dark @click="onSkipImport">SKIP</PrunButton>
+        <PrunButton v-else primary :disabled="shareBusy" @click="onImport">
+          IMPORT AS NEW ROUTE
+        </PrunButton>
         <PrunButton dark @click="onShareToggle">CLOSE</PrunButton>
         <span :class="shareError && $style.shareError">{{ shareStatus }}</span>
       </div>

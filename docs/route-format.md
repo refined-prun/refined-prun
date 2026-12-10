@@ -39,11 +39,17 @@ This loops AI1 → ZV-759c → AI1, and supplies ZV-759c from supply days.
 | `loop`           | `true` / `false` | `true`             | `true` uses the game's Loop toggle, so the ship flies back to the first stop and starts again. `false` runs the stops once.            |
 | `returnToOrigin` | `true` / `false` | none               | Only on a one-way route. Records that TRANSITS was told the route ends back at its origin. The final origin visit is already in `stops`. |
 | `wait`           | object           | none               | A pause after the last waypoint: `{"amount": 3, "unit": "days"}`. Units are `seconds`, `minutes`, `hours`, `days`. Amount 0 means no wait. |
+| `rtId`           | string           | none               | The linked game route's id, such as `rt-3243-advec`. See below.                                                                       |
 
-Flight times, fuel and reactor settings, and the game route id are not part of the file. They
-belong to one player's ship, so TRANSITS measures them again after an import. An imported
-route therefore shows as `unlinked` in ROUTECONFIG until SET ROUTE builds its own game route,
-and deleting it removes only the ROUTECONFIG route.
+Flight times and fuel and reactor settings are not part of the file. They belong to one player's
+ship, so TRANSITS measures them again after an import.
+
+`rtId` is included on export when the route is linked. Import links the new route to a saved
+game route with that id, so ROUTECONFIG and ROUTEBURN treat it as any other linked route. A
+file with no `rtId` imports as before: the route stays `unlinked` until SET ROUTE builds a game
+route, and deleting it removes only the ROUTECONFIG route. If the id matches no saved game
+route, import warns and waits. **IMPORT ANYWAY** creates the route unlinked. **SKIP** creates
+nothing.
 
 A loop departs again as soon as it is back at the origin, plus its waits. Supply days size each
 delivery, not how often the ship leaves. Restock and the CX route reserve count every departure
