@@ -113,6 +113,9 @@ const extraSteps = computed(() => {
       const nextDest = next?.pkg.actions.find(x => x.type === 'MTRA')?.dest;
       if (nextDest !== undefined && nextDest !== configurableValue && nextDest.endsWith(' Base')) {
         destination = nextDest.slice(0, -' Base'.length);
+      } else if (nextDest?.endsWith(' Warehouse')) {
+        // A station stop: the SFC destination is the station.
+        destination = next?.destination?.naturalId;
       }
     }
   }

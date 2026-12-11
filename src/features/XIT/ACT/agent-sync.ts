@@ -341,11 +341,15 @@ export interface AgentReadyPackage {
   ready: boolean;
   id?: string;
   destination?: PackageDestination;
+  // The id of an earlier stop of the same chain that is not done yet.
+  waitingFor?: string;
 }
 
 export interface PackageDestination {
   naturalId: string;
   name: string;
+  // A station warehouse, not a planet base.
+  station?: boolean;
 }
 
 // The base store identifies the destination planet; the ship store identifies the carrier.
@@ -360,6 +364,18 @@ export function getPackageDestination(
         const naturalId = getEntityNaturalIdFromAddress(site?.address);
         if (naturalId) {
           return { naturalId, name: getEntityNameFromAddress(site?.address) ?? naturalId };
+        }
+      }
+      // A station stop unloads into the warehouse there.
+      if (store?.type === 'WAREHOUSE_STORE') {
+        const warehouse = warehousesStore.getById(store.addressableId);
+        const naturalId = getEntityNaturalIdFromAddress(warehouse?.address);
+        if (naturalId) {
+          return {
+            naturalId,
+            name: getEntityNameFromAddress(warehouse?.address) ?? naturalId,
+            station: true,
+          };
         }
       }
     }
@@ -460,6 +476,22 @@ export const agentReadyPackages = computed<AgentReadyPackage[]>(() => {
       id,
       destination,
     });
+  }
+
+  // A chain stop waits for the earlier stops: a round trip ends where it starts.
+  for (const entry of result) {
+    const chain = parseChainId(entry.id);
+    if (!chain) {
+      continue;
+    }
+    const earlier = result.find(x => {
+      const other = parseChainId(x.id);
+      return other?.base === chain.base && other.index < chain.index;
+    });
+    if (earlier) {
+      entry.ready = false;
+      entry.waitingFor = earlier.id;
+    }
   }
   return result;
 });
