@@ -104,7 +104,11 @@ function openPackage(messageId: string) {
         <td>{{ entry.name }}</td>
         <td>{{ entry.id ?? '--' }}</td>
         <td>
-          <PrunLink v-if="entry.destination" inline :command="`BS ${entry.destination.naturalId}`">
+          <template v-if="entry.destination?.station">{{ entry.destination.name }}</template>
+          <PrunLink
+            v-else-if="entry.destination"
+            inline
+            :command="`BS ${entry.destination.naturalId}`">
             {{ entry.destination.name }}
           </PrunLink>
           <template v-else>--</template>
@@ -114,6 +118,7 @@ function openPackage(messageId: string) {
           <PrunButton v-if="entry.ready" primary @click="openPackage(entry.messageId)">
             OPEN
           </PrunButton>
+          <template v-else-if="entry.waitingFor">waiting for {{ entry.waitingFor }}</template>
           <template v-else>waiting for ship to land</template>
         </td>
         <td>
