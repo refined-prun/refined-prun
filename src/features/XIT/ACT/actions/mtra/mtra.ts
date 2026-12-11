@@ -7,11 +7,7 @@ import { POST_AGENT } from '@src/features/XIT/ACT/action-steps/POST_AGENT';
 import { LOG_JSON } from '@src/features/XIT/ACT/action-steps/LOG_JSON';
 import { OPEN_SFC } from '@src/features/XIT/ACT/action-steps/OPEN_SFC';
 import { OPEN_BRA } from '@src/features/XIT/ACT/action-steps/OPEN_BRA';
-import {
-  atSameLocation,
-  deserializeStorage,
-  serializeStop,
-} from '@src/features/XIT/ACT/actions/utils';
+import { atSameLocation, deserializeStorage, stopName } from '@src/features/XIT/ACT/actions/utils';
 import { Config, CX_BUY_ONLY_DEST } from '@src/features/XIT/ACT/actions/mtra/config';
 import { AssertFn, configurableValue } from '@src/features/XIT/ACT/shared-types';
 import { generateAgentIds } from '@src/features/XIT/ACT/agent-sync';
@@ -169,7 +165,7 @@ act.addAction<Config>({
               'Auto Offload',
               groupMats,
               serializedDest,
-              groupPlanet ? serializeStop(groupPlanet) : configurableValue,
+              groupPlanet ? stopName(groupPlanet) : configurableValue,
             );
             if (groupPlanet && data.repairGroups?.includes(name)) {
               // Survives agent-channel sync - unmapped keys pass through compaction.
@@ -189,7 +185,7 @@ act.addAction<Config>({
                 'Auto Offload',
                 materials,
                 serializedDest,
-                planet ? serializeStop(planet) : configurableValue,
+                planet ? stopName(planet) : configurableValue,
               ),
             }),
           );

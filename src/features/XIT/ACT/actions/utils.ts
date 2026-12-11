@@ -34,7 +34,7 @@ export function serializeStorage(storage: PrunApi.Store) {
 }
 
 // A stop is the base on a planet, or the warehouse at a station where the player has no base.
-export function serializeStop(stop: string) {
+export function stopName(stop: string) {
   if (sitesStore.getByPlanetNaturalIdOrName(stop)) {
     return getPlanetName(stop) + ' Base';
   }
