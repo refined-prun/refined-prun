@@ -362,6 +362,14 @@ export function getPackageDestination(
           return { naturalId, name: getEntityNameFromAddress(site?.address) ?? naturalId };
         }
       }
+      // A station stop unloads into the warehouse there.
+      if (store?.type === 'WAREHOUSE_STORE') {
+        const warehouse = warehousesStore.getById(store.addressableId);
+        const naturalId = getEntityNaturalIdFromAddress(warehouse?.address);
+        if (naturalId) {
+          return { naturalId, name: getEntityNameFromAddress(warehouse?.address) ?? naturalId };
+        }
+      }
     }
   }
   return undefined;
