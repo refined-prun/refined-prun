@@ -15,6 +15,9 @@ export const initialUserData = deepFreeze({
       position: 'BEFORE' as UserData.CurrencyPosition,
       spacing: 'NO_SPACE' as UserData.CurrencySpacing,
     },
+    notifications: {
+      action: 'MARK_AS_READ' as UserData.NotificationAction,
+    },
     financial: {
       mmMaterials: 'IDC,EDC',
       ignoredMaterials: 'HEX,JUI',

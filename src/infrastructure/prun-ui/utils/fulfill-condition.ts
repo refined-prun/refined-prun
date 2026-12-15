@@ -1,10 +1,9 @@
-import { showBuffer } from '@src/infrastructure/prun-ui/buffers';
+import { revealBufferOffscreen, showBuffer } from '@src/infrastructure/prun-ui/buffers';
 import { clickElement } from '@src/util';
 import { waitActionFeedback } from '@src/infrastructure/prun-ui/utils/action-feedback';
 import { mirrorConfirmationOverlay } from '@src/infrastructure/prun-ui/utils/mirror-confirmation-overlay';
 import { showErrorOverlay, showProgressOverlay } from '@src/infrastructure/prun-ui/tile-overlay';
 import { onNodeDisconnected } from '@src/utils/on-node-disconnected';
-import css from '@src/utils/css-utils.module.css';
 
 export async function fulfillCondition(
   target: Element,
@@ -80,11 +79,7 @@ export async function fulfillCondition(
       return;
     }
 
-    // Replace display:none with offscreen positioning so React processes events.
-    const windowEl = bufferWindow as HTMLElement;
-    windowEl.classList.remove(css.hidden);
-    windowEl.style.position = 'fixed';
-    windowEl.style.left = '-9999px';
+    revealBufferOffscreen(bufferWindow);
     mirrorConfirmationOverlay(bufferWindow, targetBody, dismissProgress);
     await clickElement(fulfillBtn);
     await waitActionFeedback(tile.frame, {

@@ -155,6 +155,8 @@ declare namespace UserData {
 
   type ExchangeChartType = 'SMOOTH' | 'ALIGNED' | 'RAW';
 
+  type NotificationAction = 'MARK_AS_READ' | 'MARK_AS_SEEN';
+
   interface TabFolder {
     id: string;
     name: string;

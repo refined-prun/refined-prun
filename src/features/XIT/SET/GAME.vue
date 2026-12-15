@@ -74,6 +74,17 @@ const exchangeChartTypes: { label: string; value: UserData.ExchangeChartType }[]
 
 const currencySettings = computed(() => userData.settings.currency);
 
+const notificationActions: { label: string; value: UserData.NotificationAction }[] = [
+  {
+    label: 'Mark all as seen',
+    value: 'MARK_AS_SEEN',
+  },
+  {
+    label: 'Mark all as read',
+    value: 'MARK_AS_READ',
+  },
+];
+
 const currencyPresets: { label: string; value: UserData.CurrencyPreset }[] = [
   {
     label: 'Default',
@@ -206,6 +217,12 @@ function confirmResetAllData(ev: Event) {
       label="Spacing"
       tooltip="The space between symbol and value.">
       <SelectInput v-model="currencySettings.spacing" :options="currencySpacing" />
+    </Active>
+  </form>
+  <SectionHeader>Notifications</SectionHeader>
+  <form>
+    <Active label="Default action">
+      <SelectInput v-model="userData.settings.notifications.action" :options="notificationActions" />
     </Active>
   </form>
   <SectionHeader>Burn Settings</SectionHeader>

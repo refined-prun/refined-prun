@@ -1,0 +1,18 @@
+.button {
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+
+  &[data-tooltip] {
+    padding: 0;
+    cursor: pointer;
+  }
+
+  &:disabled,
+  &:disabled[data-tooltip] {
+    color: #444;
+    cursor: not-allowed;
+  }
+}
