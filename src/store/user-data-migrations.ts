@@ -17,6 +17,12 @@ function isCheckpoint(entry: MigrationEntry): entry is Checkpoint {
 // The date is for reference only, and it does not affect migration order.
 const migrations: MigrationEntry[] = [
   [
+    '15.12.2026 Add notifications action setting',
+    userData => {
+      userData.settings.notifications ??= { action: 'MARK_AS_READ' };
+    },
+  ],
+  [
     '12.11.2026 Remove contd-upward-search-results',
     userData => {
       removeFeature(userData, 'contd-upward-search-results');

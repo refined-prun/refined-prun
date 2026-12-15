@@ -131,6 +131,14 @@ async function closeWhenDone(window: HTMLDivElement, options?: ShowBufferOptions
   await waitNodeDisconnected(window);
 }
 
+// Replace display:none with offscreen positioning so React processes events.
+export function revealBufferOffscreen(window: Element) {
+  const windowEl = window as HTMLElement;
+  windowEl.classList.remove(css.hidden);
+  windowEl.style.position = 'fixed';
+  windowEl.style.left = '-9999px';
+}
+
 export function correctXitArgs(parts: string[]) {
   if (parts[0].toUpperCase() !== 'XIT') {
     return;
