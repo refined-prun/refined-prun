@@ -90,7 +90,7 @@ shortcut({
   command: 'MAP',
   name: "Taiyi's Map",
   description: "Taiyi's map.",
-  url: () => 'https://universemap.duckdns.org/',
+  url: () => 'https://universemap.taiyibureau.de/',
 });
 
 shortcut({
